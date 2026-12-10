@@ -81,6 +81,9 @@
 #include "LFGMgr.h"
 #include "ListUtils.h"
 #include "Log.h"
+#ifdef ELUNA
+#include "LuaEngine.h"
+#endif
 #include "Loot.h"
 #include "LootItemStorage.h"
 #include "LootMgr.h"
@@ -3119,6 +3122,11 @@ void Player::LearnSpell(uint32 spell_id, bool dependent, int32 fromSkill /*= 0*/
         SendDirectMessage(learnedSpells.Write());
     }
 
+#ifdef ELUNA
+    if (Eluna* e = GetEluna())
+        e->OnLearnSpell(this, spell_id);
+#endif
+
     // learn all disabled higher ranks and required spells (recursive)
     if (disabled)
     {
@@ -4339,6 +4347,11 @@ void Player::ResurrectPlayer(float restore_percent, bool applySickness)
 
     // recast lost by death auras of any items held in the inventory
     CastAllObtainSpells();
+
+#ifdef ELUNA
+    if (Eluna* e = GetEluna())
+        e->OnResurrect(this);
+#endif
 
     if (!applySickness)
         return;
@@ -11351,6 +11364,15 @@ InventoryResult Player::CanRollNeedForItem(ItemTemplate const* proto, Map const*
             return EQUIP_ERR_CLIENT_LOCKED_OUT;
     }
 
+#ifdef ELUNA
+    if (Eluna* e = GetEluna())
+    {
+        InventoryResult elunaResult = e->OnCanUseItem(this, proto->GetId());
+        if (elunaResult != EQUIP_ERR_OK)
+            return elunaResult;
+    }
+#endif
+
     return EQUIP_ERR_OK;
 }
 
@@ -11428,6 +11450,12 @@ Item* Player::StoreNewItem(ItemPosCountVec const& pos, uint32 itemId, bool updat
         if (item->GetTemplate()->GetInventoryType() != INVTYPE_NON_EQUIP)
             UpdateAverageItemLevelTotal();
     }
+
+#ifdef ELUNA
+    if (item)
+        if (Eluna* e = GetEluna())
+            e->OnAdd(this, item);
+#endif
 
     return item;
 }
@@ -11675,6 +11703,13 @@ Item* Player::EquipItem(uint16 pos, Item* pItem, bool update)
 
         ApplyEquipCooldown(pItem2);
 
+#ifdef ELUNA
+        if (Eluna* e = GetEluna())
+        {
+            e->OnEquip(this, pItem2, bag, slot); // This should be removed in the future
+            e->OnItemEquip(this, pItem2, slot);
+        }
+#endif
         return pItem2;
     }
 
@@ -11812,6 +11847,14 @@ void Player::QuickEquipItem(uint16 pos, Item* pItem)
 
         UpdateCriteria(CriteriaType::EquipItem, pItem->GetEntry());
         UpdateCriteria(CriteriaType::EquipItemInSlot, slot, pItem->GetEntry());
+
+#ifdef ELUNA
+        if (Eluna* e = GetEluna())
+        {
+            e->OnEquip(this, pItem, uint8(pos >> 8), slot); // This should be removed in the future
+            e->OnItemEquip(this, pItem, slot);
+        }
+#endif
     }
 }
 
@@ -27302,6 +27345,12 @@ void Player::StoreLootItem(ObjectGuid lootWorldObjectGuid, uint8 lootSlot, Loot*
             else
                 ApplyItemLootedSpell(sObjectMgr->GetItemTemplate(item->itemid));
 
+#ifdef ELUNA
+            if (newitem)
+                if (Eluna* e = GetEluna())
+                    e->OnLootItem(this, newitem, item->count, GetLootGUID());
+#endif
+
             break;
         }
         case LootItemType::Currency:
@@ -27751,6 +27800,11 @@ TalentLearnResult Player::LearnTalent(uint32 talentId, int32* spellOnCooldown)
         return TALENT_FAILED_UNKNOWN;
 
     TC_LOG_DEBUG("misc", "Player::LearnTalent: TalentID: {} Spell: {} Group: {}\n", talentId, spellid, GetActiveTalentGroup());
+
+#ifdef ELUNA
+    if (Eluna* e = GetEluna())
+        e->OnLearnTalents(this, talentId, 0, spellid);
+#endif
 
     return TALENT_LEARN_OK;
 }

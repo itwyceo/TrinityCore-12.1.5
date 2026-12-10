@@ -28,6 +28,9 @@
 #include "Item.h"
 #include "ItemPackets.h"
 #include "Log.h"
+#ifdef ELUNA
+#include "LuaEngine.h"
+#endif
 #include "Map.h"
 #include "NPCPackets.h"
 #include "ObjectMgr.h"
@@ -182,6 +185,13 @@ void WorldSession::HandleGossipHelloOpcode(WorldPackets::NPC::Hello& packet)
     }
 
     _player->PlayerTalkClass->ClearMenus();
+
+#ifdef ELUNA
+    if (Eluna* e = _player->GetEluna())
+        if (e->OnGossipHello(_player, unit))
+            return;
+#endif
+
     if (!unit->AI()->OnGossipHello(_player))
     {
 //        _player->TalkedToCreature(unit->GetEntry(), unit->GetGUID());

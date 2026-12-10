@@ -10,11 +10,18 @@
 
 GroupSources(${CMAKE_CURRENT_SOURCE_DIR})
 
+set(ELUNA_EXCLUDE_DIRS)
+if(NOT ELUNA)
+  list(APPEND ELUNA_EXCLUDE_DIRS
+    ${CMAKE_CURRENT_SOURCE_DIR}/LuaEngine)
+endif()
+
 CollectIncludeDirectories(
   ${CMAKE_CURRENT_SOURCE_DIR}
   PUBLIC_INCLUDES
   EXCLUDE
-  ${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeaders)
+  ${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeaders
+  ${ELUNA_EXCLUDE_DIRS})
 
 # Provide an interface target for the game project to allow
 # dependent projects to build meanwhile.
@@ -35,7 +42,8 @@ CollectAndAddSourceFiles(
   game
   ${CMAKE_CURRENT_SOURCE_DIR}
   EXCLUDE
-  ${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeaders)
+  ${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeaders
+  ${ELUNA_EXCLUDE_DIRS})
 
 target_include_directories(game
   PRIVATE
@@ -74,4 +82,16 @@ endif()
 # Generate precompiled header
 if(USE_COREPCH)
   add_cxx_pch(game PrecompiledHeaders/gamePCH.h)
+endif()
+
+if(ELUNA)
+  add_subdirectory(LuaEngine)
+
+  if(WIN32)
+    add_custom_command(TARGET game
+      POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/lua_scripts/extensions/"
+      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/LuaEngine/extensions" "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/lua_scripts/extensions/"
+    )
+  endif()
 endif()

@@ -38,6 +38,9 @@
 #include "Item.h"
 #include "ItemBonusMgr.h"
 #include "Log.h"
+#ifdef ELUNA
+#include "LuaEngine.h"
+#endif
 #include "Loot.h"
 #include "LootMgr.h"
 #include "Map.h"
@@ -2643,6 +2646,13 @@ void GameObject::Use(Unit* user, bool ignoreCastInProgress /*= false*/)
             playerUser->RemoveAurasByType(SPELL_AURA_MOUNTED);
 
         playerUser->PlayerTalkClass->ClearMenus();
+
+#ifdef ELUNA
+        if (Eluna* e = playerUser->GetEluna())
+            if (e->OnGossipHello(playerUser, this))
+                return;
+#endif
+
         if (AI()->OnGossipHello(playerUser))
             return;
     }

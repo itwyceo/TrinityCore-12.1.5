@@ -40,6 +40,10 @@ if(SERVERS AND BUILD_EFSW)
   add_subdirectory(efsw)
 endif()
 
+if(SERVERS AND ELUNA)
+  add_subdirectory(lualib)
+endif()
+
 if(TOOLS)
   add_subdirectory(CascLib)
 endif()

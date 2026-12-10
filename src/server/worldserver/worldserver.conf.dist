@@ -4403,3 +4403,83 @@ Load.Locales = 1
 
 #
 ###################################################################################################
+
+########################################################################################################################
+# ELUNA
+#    Eluna Lua Engine
+########################################################################################################################
+
+#    Eluna.Enabled
+#        Description: Enable or disable the Eluna Lua Engine.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Eluna.Enabled = 1
+
+#    Eluna.TraceBack
+#        Description: Show a full Lua traceback on script errors.
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled)
+
+Eluna.TraceBack = 0
+
+#    Eluna.ScriptReloader
+#        Description: Watch the script directory and reload scripts when files change.
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled)
+
+Eluna.ScriptReloader = 0
+
+#    Eluna.ReloadCommand
+#        Description: Enable the ".reload eluna" command.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Eluna.ReloadCommand = 1
+
+#    Eluna.ReloadSecurityLevel
+#        Description: Minimum account security level required to use ".reload eluna".
+#        Default:     3
+
+Eluna.ReloadSecurityLevel = 3
+
+#    Eluna.UseUnsafeMethods
+#        Description: Allow scripts to use unsafe functions (os, io, loadstring, ...).
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Eluna.UseUnsafeMethods = 1
+
+#    Eluna.UseDeprecatedMethods
+#        Description: Allow scripts to use deprecated API functions.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Eluna.UseDeprecatedMethods = 1
+
+#    Eluna.ScriptPath
+#        Description: Directory containing Lua scripts, relative to the worldserver working directory.
+#        Default:     lua_scripts
+
+Eluna.ScriptPath = "lua_scripts"
+
+#    Eluna.OnlyOnMaps
+#        Description: Comma separated list of map ids to load Lua scripts for. Empty means all maps.
+#        Default:     ""
+
+Eluna.OnlyOnMaps = ""
+
+#    Eluna.RequirePaths
+#        Description: Extra directories added to Lua package.path, separated by ';'.
+#        Default:     ""
+
+Eluna.RequirePaths = ""
+
+#    Eluna.RequireCPaths
+#        Description: Extra directories added to Lua package.cpath, separated by ';'.
+#        Default:     ""
+
+Eluna.RequireCPaths = ""
+
+#
+########################################################################################################################

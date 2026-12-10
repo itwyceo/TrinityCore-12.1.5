@@ -40,6 +40,17 @@ else()
   message("* Build map/vmap tools   : No")
 endif()
 
+if(ELUNA)
+  message("* Build Eluna LuaEngine  : Yes (default)")
+  target_compile_definitions(trinity-compile-option-interface
+    INTERFACE
+      ELUNA
+      ELUNA_TRINITY
+      ELUNA_EXPANSION=9)
+else()
+  message("* Build Eluna LuaEngine  : No")
+endif()
+
 if(BUILD_TESTING)
   message("* Build unit tests       : Yes")
 else()

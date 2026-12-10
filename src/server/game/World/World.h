@@ -31,6 +31,9 @@
 #include "Optional.h"
 #include "SharedDefines.h"
 #include "Timer.h"
+#ifdef ELUNA
+#include "ElunaMgr.h"
+#endif
 #include "UniqueTrackablePtr.h"
 
 #include <atomic>
@@ -40,6 +43,9 @@
 #include <variant>
 #include <vector>
 
+#ifdef ELUNA
+class Eluna;
+#endif
 class Player;
 class WorldPacket;
 class WorldSession;
@@ -781,6 +787,10 @@ class TC_GAME_API World
         bool IsGuidWarning() { return _guidWarn; }
         bool IsGuidAlert() { return _guidAlert; }
 
+#ifdef ELUNA
+        Eluna* GetEluna() const { return sElunaMgr->Get(_elunaInfo); }
+#endif
+
         // War mode balancing
         void SetForcedWarModeFactionBalanceState(TeamId team, int32 reward = 0);
         void DisableForcedWarModeFactionBalanceState();
@@ -910,6 +920,10 @@ class TC_GAME_API World
         time_t _warnShutdownTime;
 
         std::vector<GameRule> _gameRules;
+
+#ifdef ELUNA
+        ElunaInfo _elunaInfo;
+#endif
 
         // War mode balancing
         void UpdateWarModeRewardValues();

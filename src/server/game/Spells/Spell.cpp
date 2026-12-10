@@ -41,6 +41,9 @@
 #include "InstanceScript.h"
 #include "Item.h"
 #include "Log.h"
+#ifdef ELUNA
+#include "LuaEngine.h"
+#endif
 #include "Loot.h"
 #include "LootMgr.h"
 #include "MotionMaster.h"
@@ -3710,6 +3713,11 @@ void Spell::_cast(bool skipCheck)
         return;
     }
 
+#ifdef ELUNA
+    if (Eluna* e = m_caster->GetEluna())
+        e->OnBeforeCast(this);
+#endif
+
     if (Player* playerCaster = m_caster->ToPlayer())
     {
         // now that we've done the basic check, now run the scripts
@@ -3975,6 +3983,11 @@ void Spell::_cast(bool skipCheck)
             m_originalCaster->GetSpellHistory()->RestoreCharge(m_spellInfo->ChargeCategoryId);
         }
     }
+
+#ifdef ELUNA
+    if (Eluna* e = m_caster->GetEluna())
+        e->OnAfterCast(this);
+#endif
 
     SetExecutedCurrently(false);
 }
@@ -5732,6 +5745,15 @@ void Spell::HandleEffects(Unit* pUnitTarget, Item* pItemTarget, GameObject* pGoT
 
 SpellCastResult Spell::CheckCast(bool strict, int32* param1 /*= nullptr*/, int32* param2 /*= nullptr*/)
 {
+#ifdef ELUNA
+    if (Eluna* e = m_caster->GetEluna())
+    {
+        SpellCastResult elunaResult = SpellCastResult(e->OnCheckCast(this));
+        if (elunaResult != SPELL_CAST_OK)
+            return elunaResult;
+    }
+#endif
+
     // check death state
     if (m_caster->ToUnit() && !m_caster->ToUnit()->IsAlive() && !m_spellInfo->IsPassive() && !(m_spellInfo->HasAttribute(SPELL_ATTR0_ALLOW_CAST_WHILE_DEAD) || (IsTriggered() && !m_triggeredByAuraSpell)))
         return SPELL_FAILED_CASTER_DEAD;

@@ -32,6 +32,10 @@
 #include "Language.h"
 #include "LanguageMgr.h"
 #include "Log.h"
+#ifdef ELUNA
+#include "LuaEngine.h"
+#include "World.h"
+#endif
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -145,6 +149,12 @@ void WorldSession::HandleChatMessageEmoteOpcode(WorldPackets::Chat::ChatMessageE
 ChatMessageResult WorldSession::HandleChatMessage(ChatMsg type, Language lang, std::string msg, std::string target /*= ""*/, Optional<ObjectGuid> targetGuid /*= {}*/)
 {
     Player* sender = GetPlayer();
+
+#ifdef ELUNA
+    if (Eluna* e = sWorld->GetEluna())
+        if (!e->OnChat(sender, type, uint32(lang), msg))
+            return ChatMessageResult::Ok;
+#endif
 
     if (lang == LANG_UNIVERSAL && type != CHAT_MSG_EMOTE && type != CHAT_MSG_GUILD && type != CHAT_MSG_OFFICER)
     {

@@ -34,6 +34,10 @@
 #include "SpellDefines.h"
 #include "UniqueTrackablePtr.h"
 #include <list>
+#ifdef ELUNA
+#include "ElunaEventMgr.h"
+#include "LuaValue.h"
+#endif
 
 class AreaTrigger;
 class Conversation;
@@ -61,6 +65,11 @@ class UpdateData;
 class WorldObject;
 class WorldPacket;
 class ZoneScript;
+#ifdef ELUNA
+class ElunaEventProcessorInfo;
+class ElunaEventProcessor;
+class Eluna;
+#endif
 struct FactionTemplateEntry;
 struct Loot;
 struct QuaternionData;
@@ -532,6 +541,17 @@ class TC_GAME_API WorldObject : public Object, public WorldLocation
         bool IsStoredInWorldObjectGridContainer() const;
 
         uint32  LastUsedScriptID;
+
+#ifdef ELUNA
+        std::unique_ptr<ElunaProcessorInfo> elunaMapEvents;
+        std::unique_ptr<ElunaProcessorInfo> elunaWorldEvents;
+
+        Eluna* GetEluna() const;
+
+        ElunaEventProcessor* GetElunaEvents(int32 mapId);
+
+        LuaVal lua_data = LuaVal({});
+#endif
 
         // Transports
         TransportBase* GetTransport() const { return m_transport; }

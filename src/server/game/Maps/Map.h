@@ -44,12 +44,19 @@
 #include <memory>
 #include <set>
 #include <unordered_set>
+#ifdef ELUNA
+#include "LuaValue.h"
+#include "ElunaMgr.h"
+#endif
 
 class BaseEntity;
 class Battleground;
 class BattlegroundMap;
 class BattlegroundScript;
 class CreatureGroup;
+#ifdef ELUNA
+class Eluna;
+#endif
 class GameObjectModel;
 class Group;
 class InstanceLock;
@@ -768,6 +775,11 @@ class TC_GAME_API Map : public GridRefManager<NGridType>
         void InitSpawnGroupState();
         void UpdateSpawnGroupConditions();
 
+#ifdef ELUNA
+        Eluna* GetEluna() const { return sElunaMgr->Get(_elunaInfo); }
+        LuaVal lua_data = LuaVal({});
+#endif
+
     private:
         // Type specific code for add/remove to/from grid
         friend class ObjectGridLoaderBase;
@@ -834,6 +846,10 @@ class TC_GAME_API Map : public GridRefManager<NGridType>
         std::unordered_set<BaseEntity*> _updateObjects;
 
         MPSCQueue<FarSpellCallback, &FarSpellCallback::QueueLink> _farSpellCallbacks;
+
+#ifdef ELUNA
+        ElunaInfo _elunaInfo;
+#endif
 
         /*********************************************************/
         /***                   Phasing                         ***/
