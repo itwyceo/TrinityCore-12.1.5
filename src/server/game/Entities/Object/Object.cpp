@@ -2439,7 +2439,18 @@ bool WorldObject::IsValidAttackTarget(WorldObject const* target, SpellInfo const
 
     // CvC case - can attack each other only when one of them is hostile
     if (unit && !unit->HasUnitFlag(UNIT_FLAG_PLAYER_CONTROLLED) && unitTarget && !unitTarget->HasUnitFlag(UNIT_FLAG_PLAYER_CONTROLLED))
+    {
+        // Custom: Gilneas city guard (34916) vs Rampaging Worgen (34884). The guard's
+        // faction is FRIENDLY towards the worgen one way, so a script driven defence
+        // would be vetoed here. See Creature::_IsTargetAcceptable for the details.
+        uint32 const gilneasEntryA = unit->GetEntry();
+        uint32 const gilneasEntryB = unitTarget->GetEntry();
+        if (((gilneasEntryA == 34916 && gilneasEntryB == 34884) || (gilneasEntryA == 34884 && gilneasEntryB == 34916))
+            && unit->GetMapId() == 654)
+            return true;
+
         return IsHostileTo(unitTarget) || unitTarget->IsHostileTo(this);
+    }
 
     // Traps without owner or with NPC owner versus Creature case - can attack to creature only when one of them is hostile
     if (go && go->GetGoType() == GAMEOBJECT_TYPE_TRAP)

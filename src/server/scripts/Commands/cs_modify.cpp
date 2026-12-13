@@ -71,6 +71,7 @@ public:
             { "honor",        rbac::RBAC_PERM_COMMAND_MODIFY_HONOR,        false, &HandleModifyHonorCommand,         "" },
             { "hp",           rbac::RBAC_PERM_COMMAND_MODIFY_HP,           false, &HandleModifyHPCommand,            "" },
             { "mana",         rbac::RBAC_PERM_COMMAND_MODIFY_MANA,         false, &HandleModifyManaCommand,          "" },
+            { "bagslots",     rbac::RBAC_PERM_COMMAND_MODIFY_MONEY,        false, &HandleModifyBagSlotsCommand,      "" },
             { "money",        rbac::RBAC_PERM_COMMAND_MODIFY_MONEY,        false, &HandleModifyMoneyCommand,         "" },
             { "mount",        rbac::RBAC_PERM_COMMAND_MODIFY_MOUNT,        false, &HandleModifyMountCommand,         "" },
             { "phase",        rbac::RBAC_PERM_COMMAND_MODIFY_PHASE,        false, &HandleModifyPhaseCommand,         "" },
@@ -523,6 +524,53 @@ public:
     }
 
     //Edit Player money
+    // 背包格数：不带参数时 +1 格，带参数时直接设成指定值（16~20）。
+    // 上限 = 基础 16 格 + 账号安全奖励 4 格，与客户端背包界面能画出的格子数一致。
+    static bool HandleModifyBagSlotsCommand(ChatHandler* handler, char const* args)
+    {
+        Player* target = handler->getSelectedPlayerOrSelf();
+        if (!target)
+        {
+            handler->SendSysMessage(LANG_NO_CHAR_SELECTED);
+            handler->SetSentErrorMessage(true);
+            return false;
+        }
+
+        if (handler->HasLowerSecurity(target, ObjectGuid::Empty))
+            return false;
+
+        constexpr int32 minSlots = INVENTORY_DEFAULT_SIZE;
+        constexpr int32 maxSlots = INVENTORY_DEFAULT_SIZE + INVENTORY_ACCOUNT_SECURED_BONUS_SIZE;
+
+        int32 current = target->GetInventorySlotCount();
+        // 不带参数时 +1，但必须同样钳在上限内，否则能一路加到 28 格。
+        int32 wanted = std::min(maxSlots, current + 1);
+
+        if (*args)
+        {
+            Optional<int32> requested = Trinity::StringTo<int32>(args);
+            if (!requested)
+                return false;
+
+            wanted = std::min(maxSlots, std::max(minSlots, *requested));
+        }
+
+        if (wanted <= current)
+        {
+            handler->PSendSysMessage("背包格数已经是 {} 格（上限 {}），没有变化。", current, maxSlots);
+            return true;
+        }
+
+        target->SetInventorySlotCount(uint8(wanted));
+        // 解锁到上限时同步标记"账号已安全保护"，客户端才会移除那 4 个锁格占位
+        if (wanted >= maxSlots)
+            target->SetAccountSecured(true);
+        // 立刻落库，避免服务端被直接关闭时 characters.inventorySlots 没写入
+        target->SaveToDB();
+        handler->PSendSysMessage("背包格数：{} -> {}。", current, wanted);
+        return true;
+    }
+
     static bool HandleModifyMoneyCommand(ChatHandler* handler, char const* args)
     {
         if (!*args)

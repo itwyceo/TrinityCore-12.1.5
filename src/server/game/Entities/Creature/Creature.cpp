@@ -2655,8 +2655,20 @@ bool Creature::_IsTargetAcceptable(Unit const* target) const
 {
     ASSERT(target);
 
+    // Custom: Gilneas city guard (34916) vs Rampaging Worgen (34884).
+    // The official 12.x faction data makes the guard FRIENDLY to the worgen
+    // (faction template 2173 lists the worgen faction as a friend), so the very first
+    // check below used to veto the fight. That made ThreatReference::ShouldBeOffline()
+    // mark the guard's threat reference offline, Unit::Attack() left the guard without
+    // a victim and the guard just stood at its post instead of defending the city.
+    // Allow this one pair, and only in Gilneas (map 654), to fight.
+    bool const gilneasGuardVsWorgen =
+        ((GetEntry() == 34916 && target->GetEntry() == 34884) ||
+         (GetEntry() == 34884 && target->GetEntry() == 34916)) &&
+        GetMapId() == 654;
+
     // if the target cannot be attacked, the target is not acceptable
-    if (IsFriendlyTo(target)
+    if ((!gilneasGuardVsWorgen && IsFriendlyTo(target))
         || !target->isTargetableForAttack(false)
         || (m_vehicle && (IsOnVehicle(target) || m_vehicle->GetBase()->IsOnVehicle(target))))
         return false;
@@ -2671,7 +2683,7 @@ bool Creature::_IsTargetAcceptable(Unit const* target) const
     }
 
     // if I'm already fighting target, or I'm hostile towards the target, the target is acceptable
-    if (IsEngagedBy(target) || IsHostileTo(target))
+    if (IsEngagedBy(target) || IsHostileTo(target) || gilneasGuardVsWorgen)
         return true;
 
     // Custom: Northshire brawl. Mirrors the exception in WorldObject::_IsValidAttackTarget so
@@ -2712,7 +2724,19 @@ bool Creature::CanCreatureAttack(Unit const* victim, bool /*force*/) const
     if (!IsValidAttackTarget(victim))
         return false;
 
-    if (!victim->isInAccessiblePlaceFor(this))
+    // Custom: Gilneas city guard (34916) vs Rampaging Worgen (34884).
+    // The guard has no UNIT_FLAG_CAN_SWIM (creature_template.unit_flags = 256 only),
+    // so the moment the worgen stands in liquid isInAccessiblePlaceFor() fails, the
+    // whole SelectVictim() chain gives up, and CreatureAI::UpdateVictim() falls into
+    // EnterEvadeMode() on every single tick: the guard keeps a target for a moment
+    // but can never move towards it.  Keep the accessibility test for every other
+    // pair; only this one, and only in Gilneas (map 654), is exempt.
+    bool const gilneasGuardVsWorgen =
+        ((GetEntry() == 34916 && victim->GetEntry() == 34884) ||
+         (GetEntry() == 34884 && victim->GetEntry() == 34916)) &&
+        GetMapId() == 654;
+
+    if (!gilneasGuardVsWorgen && !victim->isInAccessiblePlaceFor(this))
         return false;
 
     if (CreatureAI* ai = AI())

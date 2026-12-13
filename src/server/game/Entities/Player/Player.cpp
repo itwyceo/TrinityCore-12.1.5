@@ -9901,6 +9901,17 @@ void Player::UpdateInventorySlotCount()
     if (AuraEffect const* alpacaSaddlebags = GetAuraEffect(SPELL_ALPACA_SADDLEBAGS, EFFECT_0))
         slotCount += alpacaSaddlebags->GetAmountAsInt();
 
+    // 登录时会先用数据库里的 inventorySlots 设置格数，这里不能被重算结果覆盖回去，
+    // 否则 GM 命令等方式解锁的额外背包格在重登/重启后会丢失
+    uint8 const loadedSlots = GetInventorySlotCount();
+    if (loadedSlots > slotCount)
+        slotCount = loadedSlots;
+
+    // 客户端靠 PLAYER_LOCAL_FLAG_ACCOUNT_SECURED 决定是否画那 4 个"未解锁"的锁格占位。
+    // 格数已经解锁到上限的角色同步打上该标记，锁格才会消失
+    if (!HasPlayerLocalFlag(PLAYER_LOCAL_FLAG_ACCOUNT_SECURED) && slotCount >= INVENTORY_DEFAULT_SIZE + INVENTORY_ACCOUNT_SECURED_BONUS_SIZE)
+        SetPlayerLocalFlag(PLAYER_LOCAL_FLAG_ACCOUNT_SECURED);
+
     SetInventorySlotCount(slotCount);
 }
 

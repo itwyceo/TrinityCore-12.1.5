@@ -1266,7 +1266,8 @@ namespace
     // 两个不同位置的堆叠被并成一个，物品数量就对不上了。
     // 这里不做堆叠合并：合并要销毁被吸干的 Item 并同步删库，写错就是丢物品。
     // 排序压紧这一步先保证绝对不丢东西，合并可以以后单独加。
-    void CleanupPool(Player* player, std::vector<CleanupSlot> const& pool)
+    // 返回真正被放回的物品数；池子里不足 2 件时不动，返回 0。
+    size_t CleanupPool(Player* player, std::vector<CleanupSlot> const& pool)
     {
         std::vector<Item*> items;
         items.reserve(pool.size());
@@ -1274,8 +1275,13 @@ namespace
             if (slot.ItemPtr)
                 items.push_back(slot.ItemPtr);
 
-        if (items.size() < 2)
-            return;
+        // 只有空格时才是真的没得整。1 件物品也要压到最前面的格子，否则点了没反应。
+        if (items.empty())
+        {
+            TC_LOG_DEBUG("network.bag", "CleanupPool: {} has no item in {} slot(s), nothing to sort",
+                player->GetName(), pool.size());
+            return 0;
+        }
 
         std::stable_sort(items.begin(), items.end(), [](Item* left, Item* right)
         {
@@ -1286,6 +1292,7 @@ namespace
             if (slot.ItemPtr)
                 player->RemoveItem(slot.Bag, slot.Slot, true);
 
+        size_t placed = 0;
         for (size_t index = 0; index < items.size(); ++index)
         {
             uint16 pos = uint16((uint16(pool[index].Bag) << 8) | pool[index].Slot);
@@ -1299,7 +1306,11 @@ namespace
                 TC_LOG_ERROR("network", "HandleSortBags: item {} of {} could not be placed back at pos {}",
                     items[index]->GetEntry(), player->GetName(), pos);
             }
+            else
+                ++placed;
         }
+
+        return placed;
     }
 }
 
@@ -1314,7 +1325,10 @@ void WorldSession::HandleSortBags(WorldPackets::Item::SortBags& /*sortBags*/)
 {
     std::vector<CleanupSlot> pool;
     CollectCleanupSlots(_player, false, pool);
-    CleanupPool(_player, pool);
+    size_t moved = CleanupPool(_player, pool);
+
+    TC_LOG_DEBUG("network.bag", "HandleSortBags: {} - {} slot(s) collected, {} item(s) moved",
+        _player->GetName(), pool.size(), moved);
 
     SendPacket(WorldPackets::Item::BagCleanupFinished().Write());
 }
@@ -1323,7 +1337,10 @@ void WorldSession::HandleSortBankBags(WorldPackets::Item::SortBankBags& /*sortBa
 {
     std::vector<CleanupSlot> pool;
     CollectCleanupSlots(_player, true, pool);
-    CleanupPool(_player, pool);
+    size_t moved = CleanupPool(_player, pool);
+
+    TC_LOG_DEBUG("network.bag", "HandleSortBankBags: {} - {} slot(s) collected, {} item(s) moved",
+        _player->GetName(), pool.size(), moved);
 
     SendPacket(WorldPackets::Item::BagCleanupFinished().Write());
 }

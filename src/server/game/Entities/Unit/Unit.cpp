@@ -3330,6 +3330,22 @@ bool Unit::isInBackInMap(Unit const* target, float distance, float arc) const
 
 bool Unit::isInAccessiblePlaceFor(Creature const* c) const
 {
+    // Custom: Gilneas city guard (34916) vs Rampaging Worgen (34884).
+    // The guard has creature_template.unit_flags = 256 only, i.e. no UNIT_FLAG_CAN_SWIM,
+    // so the water checks below return false the moment the worgen stands in one of the
+    // Gilneas canals. This single function is consulted from three separate places
+    // (Creature::CanCreatureAttack, ChaseMovementGenerator::Update and the path
+    // generator), and the chase one is what produced the classic symptom: the guard
+    // keeps a valid victim, CanNotReachTarget() is set, and it never takes a step.
+    // This one pair fights on the streets only, so exempt it from the water checks.
+    if (GetMapId() == 654)
+    {
+        uint32 const selfEntry = GetEntry();
+        uint32 const otherEntry = c->GetEntry();
+        if ((selfEntry == 34916 && otherEntry == 34884) || (selfEntry == 34884 && otherEntry == 34916))
+            return true;
+    }
+
     // Aquatic creatures are not allowed to leave liquids
     if (!IsInWater() && c->IsAquatic())
         return false;
